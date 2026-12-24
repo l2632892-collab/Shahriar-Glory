@@ -1,4 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.env
+.env.*
 
+# Runtime data / credentials
 users.json
 devices.json
 clan_history.json
+accounts.json
+token_cache.json
+glory.json
+coupons.json
+notices.json
+teams/
+*.log
