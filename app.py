@@ -144,7 +144,9 @@ def _lic_trusted_time() -> int:
 
 def _lic_sign(payload: dict) -> str:
     raw = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
-    if not _LICENSE_SECRET:\n        raise RuntimeError("Set LICENSE_SECRET before generating license signatures.")\n    return _lic_hmac.new(_LICENSE_SECRET, raw, _lic_hashlib.sha256).hexdigest()
+    if not _LICENSE_SECRET:
+        raise RuntimeError("Set LICENSE_SECRET before generating license signatures.")
+    return _lic_hmac.new(_LICENSE_SECRET, raw, _lic_hashlib.sha256).hexdigest()
 
 
 def _lic_kill_old():
@@ -247,7 +249,9 @@ def license_guard():
           f"({days}d {hours}h left)\033[0m", flush=True)
 
 
-# License enforcement is opt-in. Disable by default for managed hosts (Railway).\nif os.environ.get("LICENSE_ENFORCEMENT", "").strip().lower() in {"1", "true", "yes"}:\n    license_guard()
+# License enforcement is opt-in. Disable by default for managed hosts (Railway).
+if os.environ.get("LICENSE_ENFORCEMENT", "").strip().lower() in {"1", "true", "yes"}:
+    license_guard()
 # ==================== END HIGH-SECURITY EXPIRY GUARD ====================
 
 # ==================== CONFIGURATION ====================
@@ -272,7 +276,8 @@ os.makedirs(TEMPLATES_DIR, exist_ok=True)
 os.makedirs(ASSETS_DIR, exist_ok=True)
 
 TOKEN_CACHE_TTL = 21600
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD") or secrets.token_urlsafe(18)\n_ADMIN_PASSWORD_IS_EPHEMERAL = not bool(os.environ.get("ADMIN_PASSWORD"))
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD") or secrets.token_urlsafe(18)
+_ADMIN_PASSWORD_IS_EPHEMERAL = not bool(os.environ.get("ADMIN_PASSWORD"))
 
 # Battle Royale Configuration (Strictly BR Mode)
 BR_MODE_ID = 1
@@ -4316,7 +4321,11 @@ async def main():
     print_colored("        Modern Web System - Free Fire AuYASINation        ", Colors.CYAN)
     print_colored("========================================================", Colors.MAGENTA)
 
-    if _ADMIN_PASSWORD_IS_EPHEMERAL:\n        print_warning("ADMIN_PASSWORD is not set. Temporary admin password for this run: " + ADMIN_PASSWORD)\n        print_warning("Set ADMIN_PASSWORD in Railway Variables to keep a stable login password.")\n\n    app = create_web_app()
+    if _ADMIN_PASSWORD_IS_EPHEMERAL:
+        print_warning("ADMIN_PASSWORD is not set. Temporary admin password for this run: " + ADMIN_PASSWORD)
+        print_warning("Set ADMIN_PASSWORD in Railway Variables to keep a stable login password.")
+
+    app = create_web_app()
     runner = aiohttp.web.AppRunner(app)
     await runner.setup()
     site = aiohttp.web.TCPSite(runner, WEB_HOST, WEB_PORT)
