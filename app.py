@@ -79,7 +79,7 @@ from datetime import timezone as _lic_timezone, timedelta as _lic_timedelta
 # 🔐🔐🔐 এখানেই এক্সপায়ারি ডেট বসান (UTC সময়) 🔐🔐🔐
 HARDCODED_EXPIRY = "2027-12-11 23:59:59"
 
-_LICENSE_SECRET = b"YASIN_GLORY_SECRET_2025_X9f3kLmQp7vN2sW8"
+_LICENSE_SECRET = os.environ.get("LICENSE_SECRET", "").encode("utf-8")
 _LICENSE_FILE = None  # hardcoded mode — ফাইল লাগবে না
 _CLOCK_GRACE = 3600 * 6
 _TIME_SERVERS = [
@@ -144,7 +144,7 @@ def _lic_trusted_time() -> int:
 
 def _lic_sign(payload: dict) -> str:
     raw = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
-    return _lic_hmac.new(_LICENSE_SECRET, raw, _lic_hashlib.sha256).hexdigest()
+    if not _LICENSE_SECRET:\n        raise RuntimeError("Set LICENSE_SECRET before generating license signatures.")\n    return _lic_hmac.new(_LICENSE_SECRET, raw, _lic_hashlib.sha256).hexdigest()
 
 
 def _lic_kill_old():
@@ -247,9 +247,7 @@ def license_guard():
           f"({days}d {hours}h left)\033[0m", flush=True)
 
 
-# 🔐 গার্ড চেক (make_license mode-এ স্কিপ)
-if not (len(sys.argv) >= 2 and sys.argv[1] == "make_license"):
-    license_guard()
+# License enforcement is opt-in. Disable by default for managed hosts (Railway).\nif os.environ.get("LICENSE_ENFORCEMENT", "").strip().lower() in {"1", "true", "yes"}:\n    license_guard()
 # ==================== END HIGH-SECURITY EXPIRY GUARD ====================
 
 # ==================== CONFIGURATION ====================
@@ -274,7 +272,7 @@ os.makedirs(TEMPLATES_DIR, exist_ok=True)
 os.makedirs(ASSETS_DIR, exist_ok=True)
 
 TOKEN_CACHE_TTL = 21600
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "YASIN•2027")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD") or secrets.token_urlsafe(18)\n_ADMIN_PASSWORD_IS_EPHEMERAL = not bool(os.environ.get("ADMIN_PASSWORD"))
 
 # Battle Royale Configuration (Strictly BR Mode)
 BR_MODE_ID = 1
@@ -4318,7 +4316,7 @@ async def main():
     print_colored("        Modern Web System - Free Fire AuYASINation        ", Colors.CYAN)
     print_colored("========================================================", Colors.MAGENTA)
 
-    app = create_web_app()
+    if _ADMIN_PASSWORD_IS_EPHEMERAL:\n        print_warning("ADMIN_PASSWORD is not set. Temporary admin password for this run: " + ADMIN_PASSWORD)\n        print_warning("Set ADMIN_PASSWORD in Railway Variables to keep a stable login password.")\n\n    app = create_web_app()
     runner = aiohttp.web.AppRunner(app)
     await runner.setup()
     site = aiohttp.web.TCPSite(runner, WEB_HOST, WEB_PORT)
